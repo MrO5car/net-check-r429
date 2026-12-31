@@ -1,0 +1,42 @@
+name: r438probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+          - { label: u24a, runner: ubuntu-24.04 }
+          - { label: u24b, runner: ubuntu-24.04 }
+          - { label: u22,  runner: ubuntu-22.04 }
+          - { label: uarm, runner: ubuntu-24.04-arm }
+          - { label: ulat, runner: ubuntu-latest }
+          - { label: macl, runner: macos-latest }
+          - { label: winl, runner: windows-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        shell: bash
+        run: |
+          set +e
+          node r438probe.js "${{ matrix.label }}" > out.json 2> out.err
+          head -c 2000 out.json; echo
+      - name: publish
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          git config user.email "ci@users.noreply.github.com"; git config user.name "ci"
+          git checkout -B "out-p-${{ matrix.label }}"
+          mkdir -p out
+          cp out.json out/result.json 2>/dev/null
+          cp out.err out/err.txt 2>/dev/null
+          git add out
+          git commit -m "probe ${{ matrix.label }}"
+          for i in 1 2 3; do git push -f origin "out-p-${{ matrix.label }}" && break || sleep 3; done
