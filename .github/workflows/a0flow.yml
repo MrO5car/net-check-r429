@@ -1,0 +1,43 @@
+name: a0flow
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  a0:
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { label: u2404a, runner: ubuntu-24.04 }
+          - { label: u2404b, runner: ubuntu-24.04 }
+          - { label: u2204,  runner: ubuntu-22.04 }
+          - { label: uarm,   runner: ubuntu-24.04-arm }
+          - { label: ulat,   runner: ubuntu-latest }
+          - { label: winl,   runner: windows-latest }
+          - { label: macl,   runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: run flow
+        shell: bash
+        run: |
+          set +e
+          node a0flow.js "${{ matrix.label }}" > out.json 2> out.err
+          head -c 6000 out.json; echo
+          head -c 2000 out.err
+      - name: publish
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          git config user.email "ci@users.noreply.github.com"; git config user.name "ci"
+          git checkout -B "out-${{ matrix.label }}"
+          mkdir -p out
+          cp out.json out/result.json 2>/dev/null
+          cp out.err out/err.txt 2>/dev/null
+          git add out
+          git commit -m "flow ${{ matrix.label }}"
+          for i in 1 2 3; do git push -f origin "out-${{ matrix.label }}" && break || sleep 3; done
