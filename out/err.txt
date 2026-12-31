@@ -1,0 +1,1 @@
+attempt 0 martina.bruno8627@outlook.com signup_fail {"status":400,"body":"{\"name\":\"InternalExtensibilityError\",\"statusCode\":400,\"code\":\"extensibility_error\",\"message\":\"signup_not_allowed\",\"friendly_message\":\"Sign-up is not available.\"
